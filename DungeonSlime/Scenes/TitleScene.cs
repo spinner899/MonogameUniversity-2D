@@ -36,6 +36,18 @@ public class TitleScene : Scene
     // The origin to set for the press enter text.
     private Vector2 _pressEnterOrigin;
 
+    // Texture used for background pattern
+    private Texture2D _backgroundPattern;
+
+    // Destination Rectangle for background pattern to fill.
+    private Rectangle _backgroundDestination;
+
+    // Offset to apply when drawing background pattern so it scrolls
+    private Vector2 _backgroundOffset;
+
+    // Speed of background pattern scrolling.
+    private float _scrollSpeed = 50.0f;
+
 
     public override void Initialize()
     {
@@ -59,6 +71,12 @@ public class TitleScene : Scene
         size = _font.MeasureString(PRESS_ENTER_TEXT);
         _pressEnterPos = new Vector2(640, 620);
         _pressEnterOrigin = size * 0.5f;
+
+        // Initialize offset of bg pattern at zero.
+        _backgroundOffset = Vector2.Zero;
+
+        // Set bg pattern destination rectangle to fill entire screen
+        _backgroundDestination = Core.GraphicsDevice.PresentationParameters.Bounds;
     }
 
 
@@ -69,6 +87,9 @@ public class TitleScene : Scene
 
         // Load the font for title text
         _font5x = Core.Content.Load<SpriteFont>("fonts/04B_30_5x");
+
+        // Load bg pattern texture.
+        _backgroundPattern = Content.Load<Texture2D>("images/background-pattern");
     }
 
 
@@ -79,12 +100,26 @@ public class TitleScene : Scene
         {
             Core.ChangeScene(new GameScene());
         }
+
+        // Update the offsets for bg pattern wrapping so it scrolls down and right.
+        float offset = _scrollSpeed * (float)gameTime.ElapsedGameTime.TotalSeconds;
+        _backgroundOffset.X -= offset;
+        _backgroundOffset.Y -= offset;
+
+        // Ensure that offset don't go beyond texture bounds so it's seamless
+        _backgroundOffset.X %= _backgroundPattern.Width;
+        _backgroundOffset.Y %= _backgroundPattern.Height;
     }
 
 
     public override void Draw(GameTime gamTime)
     {
         Core.GraphicsDevice.Clear(new Color(32, 40, 78, 255));
+
+        // Draw bg pattern first using PointWrap sampler state.
+        Core.SpriteBatch.Begin(samplerState: SamplerState.PointWrap);
+        Core.SpriteBatch.Draw(_backgroundPattern, _backgroundDestination, new Rectangle(_backgroundOffset.ToPoint(), _backgroundDestination.Size), Color.White * 0.5f);
+        Core.SpriteBatch.End();
 
         // Begin the sprite batch to prepare for rendering
         Core.SpriteBatch.Begin(samplerState: SamplerState.PointClamp);
